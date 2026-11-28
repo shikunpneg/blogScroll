@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { hue, textCoverText } from '../format'
+import { options } from '../options'
 import type { PostCard } from '../types'
 
 // Posts without a picture get a typographic cover, like text-only notes on XHS.
 const props = defineProps<{ post: PostCard; ratio: number; large?: boolean }>()
 
-const text = computed(() => textCoverText(props.post))
+const text = computed(() => textCoverText(props.post, options.value.translate))
 const style = computed(() => ({
   aspectRatio: props.large ? undefined : `1 / ${props.ratio}`,
   '--h': hue(props.post.blog.name),

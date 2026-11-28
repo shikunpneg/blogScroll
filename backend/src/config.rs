@@ -13,6 +13,7 @@ pub struct Config {
     pub policy: PolicyConfig,
     pub backup: BackupConfig,
     pub log: LogConfig,
+    pub translate: TranslateConfig,
 }
 
 impl Config {
@@ -403,6 +404,30 @@ impl Default for LogConfig {
     }
 }
 
+/// Chinese translations of English excerpts (translate.rs), through an
+/// OpenAI-compatible chat API. Off unless enabled: every English excerpt is
+/// sent to that service.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct TranslateConfig {
+    pub enabled: bool,
+    /// Without `/chat/completions`. By default Bilibili's free
+    /// Index-Translate (https://github.com/bilibili/Index-Translate), which
+    /// needs no key.
+    pub api_base: String,
+    pub model: String,
+}
+
+impl Default for TranslateConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            api_base: "https://index-translate.bilibili.com/v1".into(),
+            model: "Index-Translate-35B-A3B".into(),
+        }
+    }
+}
+
 /// Commits a text snapshot of what was crawled to a git repository (e.g. a
 /// private one on GitHub). See `backup.rs`.
 #[derive(Debug, Clone, Deserialize)]
@@ -461,5 +486,7 @@ mod tests {
             Some("https://github.com/wznmickey/blogScroll")
         );
         assert!(actions.policy.about[0].full);
+        assert!(actions.translate.enabled);
+        assert!(!Config::default().translate.enabled, "off unless asked for");
     }
 }

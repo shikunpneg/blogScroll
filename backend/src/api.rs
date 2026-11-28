@@ -657,6 +657,7 @@ struct PostRow {
     url: String,
     excerpt: String,
     excerpt_html: Option<String>,
+    excerpt_zh: Option<String>,
     cover_url: Option<String>,
     author: Option<String>,
     tags: String,
@@ -709,6 +710,9 @@ pub struct PostCard {
     /// emphasis), when it has any: tags without attributes, safe to show.
     #[serde(skip_serializing_if = "Option::is_none")]
     excerpt_html: Option<String>,
+    /// An English excerpt translated into Chinese by machine (translate.rs).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    excerpt_zh: Option<String>,
     cover: Option<String>,
     author: Option<String>,
     /// The author's own tags and categories.
@@ -747,6 +751,7 @@ impl From<PostRow> for PostCard {
             url: r.url,
             excerpt: r.excerpt,
             excerpt_html: r.excerpt_html,
+            excerpt_zh: r.excerpt_zh.filter(|t| !t.is_empty()),
             cover: r.cover_url,
             author: r.author,
             tags: tags.iter().map(|t| analyze::tag_display(t)).collect(),
@@ -783,7 +788,7 @@ pub struct Page<T> {
 
 macro_rules! post_columns {
     () => {
-        "p.id, p.title, p.url, p.excerpt, p.excerpt_html, p.cover_url, p.author, p.tags, p.auto_tags, p.category,
+        "p.id, p.title, p.url, p.excerpt, p.excerpt_html, p.excerpt_zh, p.cover_url, p.author, p.tags, p.auto_tags, p.category,
      p.published_at, p.sort_at, p.undated,
      (p.content_html IS NOT NULL) AS has_full_text, p.comment_count, p.comments_url,
      b.id AS blog_id, b.site_key AS blog_key, b.name AS blog_name, b.homepage_url AS blog_homepage,
@@ -817,7 +822,8 @@ macro_rules! post_filters {
                  WHERE instr(lower(b.homepage_url) || '/', '://' || h.value || '/') > 0
                     OR instr(lower(b.homepage_url) || '/', '.' || h.value || '/') > 0)
           AND NOT EXISTS (SELECT 1 FROM json_each(?16, '$.block_words') w
-                 WHERE instr(lower(p.title), w.value) > 0 OR instr(lower(p.excerpt), w.value) > 0)
+                 WHERE instr(lower(p.title), w.value) > 0 OR instr(lower(p.excerpt), w.value) > 0
+                    OR instr(lower(COALESCE(p.excerpt_zh, '')), w.value) > 0)
           AND NOT EXISTS (SELECT 1 FROM post_terms pt JOIN json_each(?16, '$.block_tags') t ON t.value = pt.term
                  WHERE pt.post_id = p.id AND pt.is_tag = 1)
           AND (json_extract(?16, '$.nsfw') OR p.nsfw = 0)
@@ -991,7 +997,8 @@ async fn latest_posts(
            AND (?1 IS NOT NULL OR b.active = 1)
            AND (?1 IS NULL OR p.blog_id = ?1)
            AND (?2 IS NULL OR (p.sort_at, p.id) < (?2, ?3))
-           AND (?4 IS NULL OR p.title LIKE ?4 ESCAPE '\\' OR p.excerpt LIKE ?4 ESCAPE '\\' OR b.name LIKE ?4 ESCAPE '\\'
+           AND (?4 IS NULL OR p.title LIKE ?4 ESCAPE '\\' OR p.excerpt LIKE ?4 ESCAPE '\\' OR p.excerpt_zh LIKE ?4 ESCAPE '\\'
+                OR b.name LIKE ?4 ESCAPE '\\'
                 OR EXISTS (SELECT 1 FROM post_terms pt WHERE pt.post_id = p.id AND pt.is_tag = 1 AND pt.term = ?6))",
         post_filters!(),
         "

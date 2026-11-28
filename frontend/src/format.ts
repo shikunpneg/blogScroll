@@ -59,19 +59,28 @@ export const hasText = (post: { excerpt: string }) => [...post.excerpt.trim()].l
 export const LONG_EXCERPT_CHARS = 50
 export const hasLongExcerpt = (post: { excerpt: string }) => [...post.excerpt.trim()].length >= LONG_EXCERPT_CHARS
 
+/** The excerpt as shown: an English one in Chinese when it was translated
+ *  and the reader wants that (设置 → 显示). */
+export const shownExcerpt = (post: { excerpt: string; excerpt_zh?: string }, translated: boolean) =>
+  translated && post.excerpt_zh ? post.excerpt_zh : post.excerpt
+
 /** What a card without a picture shows: the excerpt, or the title when the
  *  excerpt is hardly anything. */
-export function textCoverText(post: { title: string; excerpt: string }): string {
-  return hasText(post) ? post.excerpt.trim() : post.title
+export function textCoverText(post: { title: string; excerpt: string; excerpt_zh?: string }, translated = false): string {
+  const excerpt = shownExcerpt(post, translated)
+  return hasText({ excerpt }) ? excerpt.trim() : post.title
 }
 
 /** A card without a picture: one of a few shapes for variety, but no taller
  *  than its text needs, so a line or two makes a small card. Measured for a
  *  column about 230px wide: some 11 CJK characters (20 Latin) per line, at
  *  most 6 lines shown. Narrower columns fit less; the card grows to fit. */
-export function textCoverRatio(post: { id: number; title: string; excerpt: string }): number {
+export function textCoverRatio(
+  post: { id: number; title: string; excerpt: string; excerpt_zh?: string },
+  translated = false,
+): number {
   let width = 0
-  for (const ch of textCoverText(post)) width += ch.charCodeAt(0) > 0x2e7f ? 1 : 0.55
+  for (const ch of textCoverText(post, translated)) width += ch.charCodeAt(0) > 0x2e7f ? 1 : 0.55
   const lines = Math.min(6, Math.max(1, Math.ceil(width / 11)))
   return Math.min(TEXT_COVER_RATIOS[post.id % TEXT_COVER_RATIOS.length], 0.3 + lines * 0.115)
 }

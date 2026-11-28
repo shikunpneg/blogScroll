@@ -160,7 +160,11 @@ async function postFilter(q: PostQuery) {
     (!hosts.length || !hosts.some((h) => host(p.blog.homepage) === h || host(p.blog.homepage).endsWith(`.${h}`))) &&
     (!words.length ||
       !words.some(
-        (w) => lower(p.title).includes(w) || lower(p.excerpt).includes(w) || tagsOf(p).some((t) => lower(t) === w),
+        (w) =>
+          lower(p.title).includes(w) ||
+          lower(p.excerpt).includes(w) ||
+          lower(p.excerpt_zh ?? '').includes(w) ||
+          tagsOf(p).some((t) => lower(t) === w),
       )) &&
     (!q.dirtag || (p.blog.tags ?? []).includes(q.dirtag)) &&
     (!q.hide?.noCover || !!p.cover) &&
@@ -367,6 +371,7 @@ async function posts(q: PostQuery): Promise<Page<PostCard>> {
     (!search ||
       lower(p.title).includes(search) ||
       lower(p.excerpt).includes(search) ||
+      lower(p.excerpt_zh ?? '').includes(search) ||
       lower(p.blog.name).includes(search) ||
       tagsOf(p).some((t) => lower(t) === search))
   // With the reader's own feeds: all of it at once, theirs among the site's.

@@ -39,6 +39,8 @@ export interface PostCard {
   excerpt: string
   /** The excerpt with its formatting (paragraphs, lists, headings, emphasis), when it has any. */
   excerpt_html?: string
+  /** An English excerpt translated into Chinese by machine. */
+  excerpt_zh?: string
   cover: string | null
   author: string | null
   /** The author's own tags and categories. */

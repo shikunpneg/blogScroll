@@ -106,6 +106,7 @@ function daily() {
     nsfw: o.showNsfw,
     others: o.useOthers,
     heat: o.showHeat,
+    translate: o.translate,
     blocks: o.blockBlogs.length + o.blockHosts.length + o.blockWords.length > 0,
   }
   for (const [k, v] of Object.entries(settings)) track('setting', `${k}=${v}`)

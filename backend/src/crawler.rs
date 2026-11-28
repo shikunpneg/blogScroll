@@ -18,6 +18,7 @@ use crate::html;
 use crate::http::{ACCEPT_FEED, ACCEPT_IMAGE, FetchError, Fetched, PoliteClient, Validators, looks_like_image};
 use crate::profile;
 use crate::sources::{Directory, DirectoryFetch};
+use crate::translate::{self, Translator};
 use crate::util::{jitter, now};
 
 pub const LAST_SYNC_KEY: &str = "last_directory_sync";
@@ -37,6 +38,12 @@ const ENRICH_ROUND: i64 = 200;
 /// Corpus-wide tag statistics are recomputed this often (new posts are
 /// tagged as they arrive, against the last statistics).
 const RETAG_EVERY: Duration = Duration::from_secs(6 * 3600);
+/// A translation pass while serving: this long at most, then a short rest.
+const TRANSLATE_PASS: Duration = Duration::from_secs(10 * 60);
+/// Between passes once every excerpt has been looked at.
+const TRANSLATE_IDLE: Duration = Duration::from_secs(5 * 60);
+/// What a scheduled crawl (`crawl --all`) spends on translations at most.
+const TRANSLATE_IN_CRAWL: Duration = Duration::from_secs(20 * 60);
 
 pub struct Crawler {
     pool: SqlitePool,
@@ -44,6 +51,8 @@ pub struct Crawler {
     http: PoliteClient,
     directories: Vec<Box<dyn Directory>>,
     extractor: Box<dyn FullTextExtractor>,
+    /// None when `[translate]` is off.
+    translator: Option<Translator>,
 }
 
 #[derive(Debug)]
@@ -84,12 +93,14 @@ impl Crawler {
         extractor: Box<dyn FullTextExtractor>,
     ) -> anyhow::Result<Self> {
         let http = PoliteClient::new(&cfg.crawler)?;
+        let translator = Translator::new(&cfg.translate)?;
         Ok(Self {
             pool,
             cfg,
             http,
             directories,
             extractor,
+            translator,
         })
     }
 
@@ -154,6 +165,10 @@ impl Crawler {
 
     /// Background loop: daily directory sync plus feed refreshes as they fall due.
     pub async fn run(self: Arc<Self>) {
+        // On its own, so a slow or refusing translation service never holds up crawling.
+        if self.translator.is_some() {
+            tokio::spawn(self.clone().translate_forever());
+        }
         let mut last_retag: Option<std::time::Instant> = None;
         loop {
             if last_retag.is_none_or(|t| t.elapsed() >= RETAG_EVERY) {
@@ -262,7 +277,60 @@ impl Crawler {
             total.add(&s);
         }
         while std::time::Instant::now() < deadline && self.enrich_due(ENRICH_ROUND).await? > 0 {}
+        if self.translator.is_some() {
+            let until = deadline.min(std::time::Instant::now() + TRANSLATE_IN_CRAWL);
+            match self.translate_until(until).await {
+                Ok(p) => {
+                    tracing::info!(translated = p.translated, done = p.done, failed = ?p.failed, "translation pass finished")
+                }
+                Err(e) => tracing::warn!(error = %e, "translation pass failed"),
+            }
+        }
         Ok(total)
+    }
+
+    /// Translates English excerpts until none are left or `deadline`
+    /// (translate.rs); nothing when `[translate]` is off.
+    pub async fn translate_until(&self, deadline: std::time::Instant) -> anyhow::Result<translate::Pass> {
+        match &self.translator {
+            Some(t) => t.translate_due(&self.pool, &self.http, deadline).await,
+            None => Ok(translate::Pass {
+                done: true,
+                ..Default::default()
+            }),
+        }
+    }
+
+    /// Translation passes for as long as the server runs, leaving the
+    /// service alone for a while when it refuses or fails.
+    async fn translate_forever(self: Arc<Self>) {
+        let mut failures = 0;
+        loop {
+            let wait = match self.translate_until(std::time::Instant::now() + TRANSLATE_PASS).await {
+                Ok(p) => {
+                    if p.translated > 0 {
+                        tracing::info!(translated = p.translated, skipped = p.skipped, "excerpts translated");
+                    }
+                    match p.failed {
+                        Some(e) => {
+                            failures += 1;
+                            let wait = translate::backoff(failures, e.retry_after());
+                            tracing::warn!(error = %e, wait_secs = wait.as_secs(), "translation service failed");
+                            wait
+                        }
+                        None => {
+                            failures = 0;
+                            if p.done { TRANSLATE_IDLE } else { Duration::from_secs(5) }
+                        }
+                    }
+                }
+                Err(e) => {
+                    tracing::warn!(error = %e, "translation pass failed");
+                    TRANSLATE_IDLE
+                }
+            };
+            tokio::time::sleep(wait).await;
+        }
     }
 
     /// Profiles and comment counts that are due, on their own schedule (not

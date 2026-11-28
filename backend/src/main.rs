@@ -21,6 +21,7 @@ mod seo;
 mod sources;
 mod stats;
 mod status;
+mod translate;
 mod util;
 
 use std::path::PathBuf;
@@ -126,6 +127,13 @@ enum Command {
         /// profiles are read changed). Stopped halfway, run it again.
         #[arg(long)]
         force: bool,
+    },
+    /// Translate English excerpts into Chinese now (normally done by `serve`
+    /// and `crawl --all`), until none are left; needs `[translate] enabled`.
+    Translate {
+        /// Stop after this long.
+        #[arg(long, default_value_t = 30)]
+        max_minutes: u64,
     },
     /// Recompute keywords, tags, categories and related-post vectors for every post
     /// (normally done by `serve` every few hours, and before `export`).
@@ -313,6 +321,19 @@ async fn main() -> anyhow::Result<()> {
                 }
             }
             println!("refreshed {total} blogs");
+        }
+        Command::Translate { max_minutes } => {
+            anyhow::ensure!(
+                cfg.translate.enabled,
+                "translation is off: set [translate] enabled = true"
+            );
+            let budget = std::time::Duration::from_secs(max_minutes.saturating_mul(60));
+            // An absurd --max-minutes means no limit, not an overflow.
+            let deadline = std::time::Instant::now()
+                .checked_add(budget)
+                .unwrap_or_else(|| std::time::Instant::now() + std::time::Duration::from_secs(365 * 86400));
+            let p = crawler.translate_until(deadline).await?;
+            println!("{p:#?}");
         }
         Command::Analyze => {
             let s = analyze::retag_all(&pool).await?;

@@ -486,6 +486,11 @@ function toggleDirectory(id: string) {
             {{ n }}
           </button>
         </p>
+        <h3>英文摘要</h3>
+        <label class="check">
+          <input v-model="options.translate" type="checkbox" /> 显示中文翻译
+          <small>英文文章的摘要用机器翻译成中文显示，可能有错；打开文章可以切换回原文。</small>
+        </label>
       </section>
 
       <section id="diagnostics">

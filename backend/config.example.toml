@@ -150,3 +150,11 @@ exclude = [
 [log]
 dir = "data/logs"   # relative to where the server runs, like [database] path
 keep_days = 14      # 0 = no log files
+
+# English excerpts translated into Chinese (translate.rs), by default through
+# Bilibili's free Index-Translate (no key). Off unless enabled: every English
+# excerpt is sent to that service.
+# [translate]
+# enabled = true
+# api_base = "https://index-translate.bilibili.com/v1"
+# model = "Index-Translate-35B-A3B"

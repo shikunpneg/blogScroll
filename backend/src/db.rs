@@ -640,6 +640,8 @@ pub async fn upsert_post(
          ON CONFLICT(blog_id, guid) DO UPDATE SET
             url = excluded.url, title = excluded.title, excerpt = excluded.excerpt,
             excerpt_html = excluded.excerpt_html,
+            -- A translation of the old excerpt is no translation of the new one.
+            excerpt_zh = CASE WHEN posts.excerpt = excluded.excerpt THEN posts.excerpt_zh END,
             cover_url = excluded.cover_url, author = excluded.author, tags = excluded.tags,
             sort_at = CASE
                 WHEN excluded.published_at IS NOT NULL THEN MIN(excluded.published_at, posts.first_seen_at)
@@ -1020,6 +1022,51 @@ mod tests {
         assert_eq!(names(profiles_only), ["Blog b"]);
         let nothing = due_for_enrich(&pool, 10_000, 0, 0, 10).await.unwrap();
         assert!(nothing.is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_changed_excerpt_loses_its_translation() {
+        let pool = connect_memory().await;
+        save_directory(&pool, "d", false, &[entry("a", &[])], 3600, 100)
+            .await
+            .unwrap();
+        let item = |excerpt: &str| crate::feed::ParsedItem {
+            guid: "p".into(),
+            url: Url::parse("https://a.example/p").unwrap(),
+            title: "P".into(),
+            excerpt: excerpt.into(),
+            excerpt_html: None,
+            cover: None,
+            author: None,
+            tags: vec![],
+            published: chrono::DateTime::from_timestamp(1_000_000, 0),
+            body_html: None,
+            comments_url: None,
+            comment_count: None,
+        };
+        let e = Entry {
+            position: 0,
+            backlog_at: None,
+            keywords_json: "[]",
+            content: None,
+        };
+        let mut conn = pool.acquire().await.unwrap();
+        upsert_post(&mut conn, 1, &item("Hello world"), 2_000_000, &e)
+            .await
+            .unwrap();
+        sqlx::query("UPDATE posts SET excerpt_zh = '你好世界'")
+            .execute(&mut *conn)
+            .await
+            .unwrap();
+        let zh = || sqlx::query_scalar::<_, Option<String>>("SELECT excerpt_zh FROM posts");
+        upsert_post(&mut conn, 1, &item("Hello world"), 3_000_000, &e)
+            .await
+            .unwrap();
+        assert_eq!(zh().fetch_one(&mut *conn).await.unwrap().as_deref(), Some("你好世界"));
+        upsert_post(&mut conn, 1, &item("Hello there"), 4_000_000, &e)
+            .await
+            .unwrap();
+        assert_eq!(zh().fetch_one(&mut *conn).await.unwrap(), None);
     }
 
     #[tokio::test]

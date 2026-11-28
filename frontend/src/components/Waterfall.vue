@@ -4,6 +4,7 @@ import { meta, rememberPosts } from '../api'
 import { sequence } from '../postNav'
 import { prefs } from '../channels'
 import { COVER_DEFAULT, textCoverRatio } from '../format'
+import { options } from '../options'
 import type { Page, PostCard } from '../types'
 import FeedCard from './FeedCard.vue'
 
@@ -53,7 +54,7 @@ function gap(w: number) {
 }
 
 function estimate(p: PostCard, colWidth: number) {
-  const ratio = p.cover ? (aspects.get(p.id) ?? COVER_DEFAULT) : textCoverRatio(p)
+  const ratio = p.cover ? (aspects.get(p.id) ?? COVER_DEFAULT) : textCoverRatio(p, options.value.translate)
   const charsPerLine = Math.max(1, Math.floor((colWidth - 8) / 14))
   const titleLines = p.title.length > charsPerLine ? 2 : 1
   return colWidth * ratio + titleLines * 20 + 48

@@ -36,6 +36,7 @@ function snapshot(p: PostCard, compact = false): PostCard {
     title: p.title,
     url: p.url,
     excerpt: p.excerpt.slice(0, compact ? 100 : 280),
+    excerpt_zh: compact ? undefined : p.excerpt_zh?.slice(0, 280),
     cover: p.cover,
     author: compact ? null : p.author,
     tags: p.tags.slice(0, compact ? 3 : 8),
@@ -66,6 +67,7 @@ export function cleanEntries(v: unknown): Entry[] {
       post: {
         ...p,
         excerpt: typeof p.excerpt === 'string' ? p.excerpt : '',
+        excerpt_zh: typeof p.excerpt_zh === 'string' ? p.excerpt_zh : undefined,
         tags: Array.isArray(p.tags) ? p.tags.filter((t: unknown) => typeof t === 'string') : [],
         category: p.category?.id ? p.category : { id: 'other', label: '其他' },
         sort_at: Number.isFinite(p.sort_at) ? p.sort_at : 0,
@@ -262,10 +264,20 @@ export function recentIds(name: ListName, max: number): number[] {
   return lists[name].value.slice(0, max).map((e) => e.post.id)
 }
 
-/** Lower-cased text a search can match: title, excerpt, blog, tags, category. */
+/** Lower-cased text a search can match: title, excerpt (and its translation), blog, tags, category. */
 function haystack(p: PostCard): string {
   const c = p.category
-  return [p.title, p.excerpt, p.blog.name, p.author ?? '', ...p.tags, ...(p.auto_tags ?? []), c.parent?.label ?? '', c.label]
+  return [
+    p.title,
+    p.excerpt,
+    p.excerpt_zh ?? '',
+    p.blog.name,
+    p.author ?? '',
+    ...p.tags,
+    ...(p.auto_tags ?? []),
+    c.parent?.label ?? '',
+    c.label,
+  ]
     .join('\n')
     .toLowerCase()
 }

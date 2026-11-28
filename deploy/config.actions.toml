@@ -17,6 +17,11 @@ path = "data/feed.db"
 [crawler]
 user_agent = "blogScroll/0.1 (RSS reader; low frequency; honours ETag, Cache-Control and Retry-After)"
 
+# English excerpts translated into Chinese by Bilibili's free Index-Translate
+# (README: 英文摘要的中文翻译); at most 20 minutes of each scheduled crawl.
+[translate]
+enabled = true
+
 # 站长本人的博客：全文、站内评论区，关于页取整页。
 [[policy.full_text]]
 site = "https://wznmickey.com"

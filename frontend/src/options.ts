@@ -70,6 +70,8 @@ export interface Options {
   useOthers: boolean
   /** Show posts' 热度 on cards and in posts. */
   showHeat: boolean
+  /** Show English excerpts in their machine translation into Chinese. */
+  translate: boolean
 }
 
 export const TEXT_SIZES = [
@@ -113,6 +115,7 @@ export function cleanOptions(v: unknown): Options {
     sendStats: o.sendStats !== false,
     useOthers: o.useOthers !== false,
     showHeat: o.showHeat !== false,
+    translate: o.translate !== false,
   }
 }
 

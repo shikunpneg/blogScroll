@@ -49,7 +49,7 @@ function onLoad(e: Event) {
           @error="failed = true"
         />
       </div>
-      <TextCover v-else :post="post" :ratio="textCoverRatio(post)" />
+      <TextCover v-else :post="post" :ratio="textCoverRatio(post, options.translate)" />
       <h3 class="title">{{ post.title }}</h3>
     </RouterLink>
     <footer class="foot">

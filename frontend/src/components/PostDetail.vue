@@ -58,6 +58,9 @@ const router = useRouter()
 const related = ref<PostCard[]>([])
 /** 热度 out of 100, when shown (settings). */
 const heat = computed(() => (options.value.showHeat && post.value?.heat ? Math.round(post.value.heat * 100) : null))
+/** An English excerpt shows in Chinese (设置 → 显示) unless the reader switches back here. */
+const original = ref(false)
+const translation = computed(() => (options.value.translate && !original.value ? post.value?.excerpt_zh : undefined))
 
 // ---- The next and previous post: wheel, swipe, ↑ ↓ (postNav.ts) ----
 
@@ -320,9 +323,14 @@ function ahead(url: string, title: string, delay?: number) {
               <h1 class="title">{{ post.title }}</h1>
               <div v-if="detail?.content_html" class="content" v-html="detail.content_html" />
               <template v-else>
+                <p v-if="translation" class="excerpt">{{ translation }}</p>
                 <!-- Its formatting, when the feed had some: a few tags without attributes, written on the server. -->
-                <div v-if="post.excerpt_html" class="excerpt rich" v-html="post.excerpt_html" />
+                <div v-else-if="post.excerpt_html" class="excerpt rich" v-html="post.excerpt_html" />
                 <p v-else-if="post.excerpt" class="excerpt">{{ post.excerpt }}</p>
+                <p v-if="post.excerpt_zh && options.translate" class="translated">
+                  {{ original ? '英文原文' : '机器翻译，可能有错' }} ·
+                  <button type="button" @click="original = !original">{{ original ? '看译文' : '看原文' }}</button>
+                </p>
                 <p class="note">
                   以上为 RSS 摘要。为尊重作者，完整内容请到原博客阅读。
                 </p>
@@ -602,6 +610,19 @@ function ahead(url: string, title: string, delay?: number) {
 .excerpt.rich {
   white-space: normal;
   line-height: 1.75;
+}
+.translated {
+  margin: -4px 0 12px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.translated button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  cursor: pointer;
 }
 .rich :deep(p),
 .rich :deep(ul),
