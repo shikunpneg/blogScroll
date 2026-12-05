@@ -40,6 +40,13 @@ note = "站长本人的博客"
 # Blog directories: 开往 ([sources.travellings]) and 中文独立博客列表
 # ([sources.independent]) are both on unless turned off (enabled = false).
 
+# Blogs added by hand (shown publicly as 「自选订阅」), e.g. asked for in an issue.
+[[sources.feeds]]
+url = "https://blog.dujie.cc/rss.xml"
+name = "渡劫博客"
+homepage = "https://blog.dujie.cc/"
+kind = "blog"
+
 # Feeds readers added themselves (设置 → 来源 → 我添加的来源): crawled like the
 # rest, shown only to them. The crawl workflow writes this file from the
 # Worker's database before each run (address, first and last asked for).
