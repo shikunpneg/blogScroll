@@ -47,6 +47,11 @@ name = "渡劫博客"
 homepage = "https://blog.dujie.cc/"
 kind = "blog"
 
+[[sources.feeds]]
+url = "https://shuheng-mo.com/index.xml"
+homepage = "https://www.shuheng-mo.com/"
+kind = "blog"
+
 # Feeds readers added themselves (设置 → 来源 → 我添加的来源): crawled like the
 # rest, shown only to them. The crawl workflow writes this file from the
 # Worker's database before each run (address, first and last asked for).
