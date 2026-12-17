@@ -37,6 +37,20 @@ url = "https://wznmickey.com/about/"
 full = true
 note = "站长本人的博客"
 
+# 博主本人指定的资料：首页没有 meta 简介，没有可用的头像，也没有关于页，
+# 所以头像、简介、社交链接和介绍文字都写在配置里。
+[[policy.profile]]
+site = "https://shikunpunk.fun"
+avatar = "https://github.com/shikunpneg.png?size=160"
+description = "一个尚未成功的梦想家，一个厌恶一切的坏分子，是一个人。"
+social = ["https://github.com/shikunpneg", "https://huggingface.co/shikunpunk"]
+about_text = """
+一个尚未成功的梦想家，一个厌恶一切的坏分子，是一个人。
+
+A dreamer who has not yet succeeded, a miscreant who hates everything, just a human being.
+"""
+note = "博主本人申请"
+
 # Blog directories: 开往 ([sources.travellings]) and 中文独立博客列表
 # ([sources.independent]) are both on unless turned off (enabled = false).
 
@@ -45,6 +59,12 @@ note = "站长本人的博客"
 url = "https://blog.dujie.cc/rss.xml"
 name = "渡劫博客"
 homepage = "https://blog.dujie.cc/"
+kind = "blog"
+
+[[sources.feeds]]
+url = "https://shikunpunk.fun/atom.xml"
+name = "shikunpunk的小站"
+homepage = "https://shikunpunk.fun/"
 kind = "blog"
 
 # Feeds readers added themselves (设置 → 来源 → 我添加的来源): crawled like the
